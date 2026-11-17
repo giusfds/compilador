@@ -1,0 +1,8 @@
+# Exemplo 1 do enunciado: let x = 3 + 5; print(x);
+# Saída esperada: 8
+PUSH 3
+PUSH 5
+ADD
+STORE x
+LOAD x
+PRINT

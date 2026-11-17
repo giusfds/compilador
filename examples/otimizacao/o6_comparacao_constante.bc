@@ -1,0 +1,14 @@
+# Otimização R1 + R4 + R6: comparação de constantes vira 1 e o if inteiro some.
+PUSH 7
+PUSH 7
+EQ
+JZ FALSO
+PUSH 1
+PRINT
+JMP FIM
+
+FALSO:
+PUSH 0
+PRINT
+
+FIM:

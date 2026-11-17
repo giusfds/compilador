@@ -1,0 +1,10 @@
+# Otimização R6: código depois de JMP que nenhum salto alcança nunca executa.
+# Depois de remover o trecho morto, o JMP vira "salto para o próximo" e também sai.
+PUSH 1
+PRINT
+JMP FIM
+PUSH 999
+PRINT
+
+FIM:
+HALT

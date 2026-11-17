@@ -1,0 +1,5 @@
+# Otimização R3: valor empilhado e descartado logo em seguida não faz efeito.
+PUSH 99
+POP
+PUSH 1
+PRINT

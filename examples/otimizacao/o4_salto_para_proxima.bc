@@ -1,0 +1,6 @@
+# Otimização R5: JMP para a instrução seguinte não faz nada e é removido.
+PUSH 5
+JMP PROXIMO
+
+PROXIMO:
+PRINT

@@ -1,0 +1,19 @@
+# Exemplo 5 do enunciado: while (x > 0) { print(x); x = x - 1; }
+# Saída esperada: 5 4 3 2 1 (uma linha por número)
+PUSH 5
+STORE x
+
+LOOP_START:
+LOAD x
+PUSH 0
+GT
+JZ LOOP_END
+LOAD x
+PRINT
+LOAD x
+PUSH 1
+SUB
+STORE x
+JMP LOOP_START
+
+LOOP_END:

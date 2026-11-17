@@ -1,0 +1,6 @@
+# Otimização R2: negação de constante é calculada na montagem.
+# Dupla negação de 5 vira o próprio 5 (aplicado em cadeia até não sobrar NEG).
+PUSH 5
+NEG
+NEG
+PRINT

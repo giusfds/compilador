@@ -1,0 +1,26 @@
+# Exemplo 4 do enunciado EXATAMENTE como está no PDF (endereços numéricos).
+# Saída esperada pelo PDF: 7
+#
+# Com a regra "endereço = índice da instrução" (docs/ESPECIFICACAO.md), CALL 12
+# cai na instrução ADD sem operandos suficientes, e o interpretador acusa
+# "stack underflow". Este arquivo existe para documentar essa divergência.
+CALL 12 # MAIN_START
+HALT
+
+MAIN_START:
+PUSH 3
+PUSH 4
+STORE b
+STORE a
+CALL 52 # ADD_INICIO
+PUSH 0
+STORE r
+RET
+
+ADD_INICIO:
+LOAD a
+LOAD b
+ADD
+PRINT
+POP
+RET

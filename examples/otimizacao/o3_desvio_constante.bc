@@ -1,0 +1,13 @@
+# Otimização R4 (+ R5 e R6): condição constante elimina o desvio.
+# PUSH 0 faz o JZ sempre saltar. O bloco do "então" fica inalcançável e some.
+PUSH 0
+JZ SENAO
+PUSH 111
+PRINT
+JMP FIM
+
+SENAO:
+PUSH 222
+PRINT
+
+FIM:

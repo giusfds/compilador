@@ -1,0 +1,17 @@
+# Exemplo 3 do enunciado: if (x > 2) { print(1); } else { print(0); }
+# Saída esperada: 1
+PUSH 4
+STORE x
+LOAD x
+PUSH 2
+GT
+JZ ELSE_BLOCK
+PUSH 1
+PRINT
+JMP END_IF
+
+ELSE_BLOCK:
+PUSH 0
+PRINT
+
+END_IF:

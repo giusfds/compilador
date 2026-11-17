@@ -1,0 +1,8 @@
+# Otimização R1: dobra de constantes binárias.
+# (2 + 3) * 4 é calculado na montagem: sobra PUSH 20 em vez de seis instruções.
+PUSH 2
+PUSH 3
+ADD
+PUSH 4
+MUL
+PRINT

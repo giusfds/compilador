@@ -1,0 +1,10 @@
+# Exemplo 2 do enunciado: let a = 10; let b = a * 2; print(b);
+# Saída esperada: 20
+PUSH 10
+STORE a
+LOAD a
+PUSH 2
+MUL
+STORE b
+LOAD b
+PRINT
