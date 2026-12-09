@@ -79,8 +79,6 @@ class VM:
             case Op.READ:
                 self._empilhar(self._ler_inteiro())
 
-            case _:
-                raise ErroExecucao(f"unknown instruction {op.value}")
 
     def _empilhar(self, valor: int) -> None:
         if len(self.pilha) >= self.limite_pilha:
@@ -110,6 +108,7 @@ class VM:
                 raise ErroExecucao("READ: no more input")
             self._tokens_entrada.extend(linha.split())
         token = self._tokens_entrada.popleft()
-        if not arith.eh_decimal(token):
+        try:
+            return arith.ajustar32(int(token))
+        except ValueError:
             raise ErroExecucao(f"READ: not an integer: {token}")
-        return arith.converter_int32(token)

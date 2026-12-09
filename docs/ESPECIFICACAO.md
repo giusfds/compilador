@@ -44,11 +44,11 @@ FIM:           # outra forma de definir um rótulo
 |------------------------------|-------------------------------------------------------------------------|
 | Comentário                   | `#` até o fim da linha. Pode começar no meio da linha.                   |
 | Linha vazia                  | Ignorada (inclusive linhas só com espaços ou comentário).                |
-| Nome de instrução            | Só letras ASCII. Não diferencia maiúsculas de minúsculas (`push` = `PUSH`). |
+| Nome de instrução            | Não diferencia maiúsculas de minúsculas (`push` = `PUSH`).               |
 | Nome de variável e rótulo    | Só letras, dígitos e `_` em ASCII. Começa com letra ou `_`. Diferencia maiúsculas. |
 | Rótulo                       | `NOME:` ou `LABEL NOME`. Também aceito `NOME: INSTRUÇÃO` na mesma linha. |
-| Inteiro literal              | Sinal opcional e só dígitos ASCII (`1_000` é recusado). Pode ter qualquer número de dígitos; o valor é reduzido a int32. |
-| Codificação                  | UTF-8, com BOM aceito no início. Linhas terminam em `\n` (ou `\r\n`). Outros separadores Unicode, como U+2028, não quebram linha. |
+| Inteiro literal              | Lido com o `int()` do Python; o valor é reduzido a int32.                |
+| Linhas                       | Terminam em `\n` (ou `\r\n`).                                           |
 
 ---
 
@@ -204,8 +204,7 @@ impresso em vez do endereço de retorno. O exemplo 4 do enunciado faz isso
 
 - Lê inteiros da entrada padrão, separados por espaços ou quebras de linha. Um
   `READ` consome um inteiro. Uma linha com vários inteiros serve para vários `READ`.
-  O formato é o mesmo dos literais: sinal opcional e dígitos ASCII. Entrada em UTF-8,
-  independentemente do locale do sistema.
+  O formato é o mesmo dos literais.
 - Em EOF: `READ: no more input`. Valor que não é inteiro: `READ: not an integer: abc`.
 
 ### O conflito entre programa e READ na entrada padrão

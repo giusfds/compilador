@@ -51,7 +51,7 @@ Regra de ouro: **nenhum módulo de baixo importa um de cima.** `isa.py` e
 |----------------|----------------------------------------------------------------------------------|--------------------------------------------|
 | `errors.py`    | Hierarquia de exceções: `ErroBytecode`, `ErroMontagem`, `ErroExecucao`.             | Nada além de definir as classes.           |
 | `isa.py`       | Define o que existe na linguagem: `Op`, `Instrucao`, `Programa`, tipo de cada operando, conjuntos `OPS_BINARIAS` e `OPS_SALTO`. | Não diz o que cada instrução faz.          |
-| `arith.py`     | Aritmética de 32 bits: `ajustar32`, `dividir`, `resto`, `aplicar_binaria`, `negar`; e a leitura de inteiros decimais (`eh_decimal`, `converter_int32`), usada por montador e READ. | Não conhece pilha nem memória.             |
+| `arith.py`     | Aritmética de 32 bits: `ajustar32`, `dividir`, `resto`, `aplicar_binaria`, `negar`. | Não conhece pilha nem memória.             |
 | `assembler.py` | Transforma o texto em `Programa`. Trata comentários, rótulos e operandos.         | Não executa nada.                          |
 | `vm.py`        | Executa um `Programa`: pilha, memória, contador, entrada e saída.                 | Não reescreve código.                      |
 | `optimizer.py` | Reescreve um `Programa` em outro equivalente e menor.                             | Não executa nada.                          |

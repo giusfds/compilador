@@ -47,5 +47,3 @@ python3 -m src tests/in1
 ```
 
 e compara com o `tests/out1`.
-
-Mais detalhes na pasta `docs/`.

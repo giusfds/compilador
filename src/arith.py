@@ -1,4 +1,3 @@
-import re
 from collections.abc import Callable
 
 from .errors import ErroExecucao
@@ -6,21 +5,6 @@ from .isa import Op
 
 _DOIS_A_32 = 1 << 32
 _DOIS_A_31 = 1 << 31
-
-
-_DECIMAL = re.compile(r"[+-]?[0-9]+")
-
-
-def eh_decimal(texto: str) -> bool:
-    return _DECIMAL.fullmatch(texto) is not None
-
-
-def converter_int32(texto: str) -> int:
-    negativo = texto.startswith("-")
-    valor = 0
-    for digito in texto.lstrip("+-"):
-        valor = (valor * 10 + (ord(digito) - ord("0"))) % _DOIS_A_32
-    return ajustar32(-valor if negativo else valor)
 
 
 def ajustar32(valor: int) -> int:

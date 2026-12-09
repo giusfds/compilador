@@ -1,6 +1,6 @@
 import re
 
-from .arith import converter_int32, eh_decimal
+from .arith import ajustar32
 from .errors import ErroMontagem
 from .isa import OPS_SALTO, PASSO_ENDERECO, Instrucao, Op, Programa, TipoOperando, tipo_operando
 
@@ -27,7 +27,7 @@ def montar(fonte: str) -> Programa:
             continue
 
         partes = linha.split()
-        if _NOME.fullmatch(partes[0]) and partes[0].upper() == "LABEL":
+        if partes[0].upper() == "LABEL":
             if len(partes) != 2:
                 raise ErroMontagem(f"line {num_linha}: expected 'LABEL name'")
             nome = _checar_nome(partes[1].removesuffix(":"), num_linha)
@@ -51,8 +51,6 @@ def _definir_rotulo(rotulos: dict[str, int], nome: str, endereco: int, num_linha
 
 def _ler_instrucao(partes: list[str], num_linha: int) -> Instrucao:
     try:
-        if not _NOME.fullmatch(partes[0]):
-            raise ValueError
         op = Op(partes[0].upper())
     except ValueError:
         raise ErroMontagem(f"line {num_linha}: unknown instruction '{partes[0]}'") from None
@@ -70,19 +68,16 @@ def _ler_instrucao(partes: list[str], num_linha: int) -> Instrucao:
     token = operandos[0]
 
     if tipo is TipoOperando.VALOR:
-        if not eh_decimal(token):
+        try:
+            return Instrucao(op, ajustar32(int(token)))
+        except ValueError:
             raise ErroMontagem(f"line {num_linha}: {op.value} expects an integer, got '{token}'")
-
-        return Instrucao(op, converter_int32(token))
 
     if tipo is TipoOperando.NOME:
         return Instrucao(op, _checar_nome(token, num_linha))
 
-    if eh_decimal(token):
-        try:
-            return Instrucao(op, int(token))
-        except ValueError:
-            raise ErroMontagem(f"line {num_linha}: address too large") from None
+    if token.lstrip("-").isdigit():
+        return Instrucao(op, int(token))
     return Instrucao(op, _checar_nome(token, num_linha))
 
 
