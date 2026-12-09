@@ -42,27 +42,28 @@ class SintaxeTest(unittest.TestCase):
 class RotulosTest(unittest.TestCase):
     def test_rotulo_com_dois_pontos(self):
         programa = assemble("JMP FIM\nPUSH 1\nFIM:\nHALT")
-        # FIM aponta para HALT, que é a instrução de índice 2.
-        self.assertEqual(programa.instructions[0], Instruction(Op.JMP, 2))
+        # FIM está na linha 2 (contando do 0): endereço 4 × 2.
+        self.assertEqual(programa.instructions[0], Instruction(Op.JMP, 8))
 
     def test_rotulo_com_palavra_label(self):
         programa = assemble("JMP FIM\nPUSH 1\nLABEL FIM\nHALT")
-        self.assertEqual(programa.instructions[0], Instruction(Op.JMP, 2))
+        self.assertEqual(programa.instructions[0], Instruction(Op.JMP, 8))
 
     def test_rotulo_e_instrucao_na_mesma_linha(self):
         programa = assemble("JMP INICIO\nINICIO: PUSH 7\nPRINT")
-        self.assertEqual(programa.instructions[0], Instruction(Op.JMP, 1))
+        self.assertEqual(programa.instructions[0], Instruction(Op.JMP, 4))
         self.assertEqual(programa.instructions[1], Instruction(Op.PUSH, 7))
 
     def test_rotulo_no_fim_aponta_para_o_tamanho_do_programa(self):
         programa = assemble("JMP FIM\nPUSH 1\nFIM:")
-        self.assertEqual(programa.instructions[0], Instruction(Op.JMP, 2))
+        self.assertEqual(programa.instructions[0], Instruction(Op.JMP, 8))
         self.assertEqual(len(programa.instructions), 2)
 
-    def test_rotulo_nao_ocupa_endereco(self):
-        programa = assemble("A:\nB:\nPUSH 1\nJMP A\nJMP B")
+    def test_linhas_de_rotulo_e_comentario_contam_no_endereco(self):
+        programa = assemble("A:\n# nada\nB:\nPUSH 1\nJMP A\nJMP B")
         self.assertEqual(programa.instructions[1], Instruction(Op.JMP, 0))
-        self.assertEqual(programa.instructions[2], Instruction(Op.JMP, 0))
+        self.assertEqual(programa.instructions[2], Instruction(Op.JMP, 8))
+        self.assertEqual(programa.lines, [3, 4, 5])
 
     def test_endereco_numerico_fica_como_esta(self):
         self.assertEqual(assemble("JMP 7").instructions[0], Instruction(Op.JMP, 7))

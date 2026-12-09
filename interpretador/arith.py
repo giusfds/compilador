@@ -59,7 +59,7 @@ def div(a: int, b: int) -> int:
 def mod(a: int, b: int) -> int:
     """Resto com o sinal do dividendo (``-7 % 2 == -1``), coerente com ``div``."""
     if b == 0:
-        raise VMError("mod by zero")
+        raise VMError("div by zero")
     remainder = abs(a) % abs(b)
     return remainder if a >= 0 else -remainder
 

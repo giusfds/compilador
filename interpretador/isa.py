@@ -12,7 +12,8 @@ Tipos de dados principais:
 - ``Program``     : a sequência de instruções pronta para execução.
 """
 
-from dataclasses import dataclass
+from bisect import bisect_left
+from dataclasses import dataclass, field
 from enum import Enum
 
 
@@ -108,12 +109,48 @@ class Instruction:
         return f"{self.op.value} {self.arg}"
 
 
+# Um endereço de código é 4 × (índice da linha no arquivo, começando em 0).
+# Linhas de comentário, em branco e de rótulo também contam.
+ADDRESS_STEP = 4
+
+
 @dataclass
 class Program:
-    """Programa montado: a lista de instruções. O endereço de uma instrução é seu índice."""
+    """Programa montado.
+
+    ``lines[i]`` é a linha do arquivo (a partir de 0) de onde veio a instrução
+    ``i``; ``line_count`` é o total de linhas. Sem eles, cada instrução ocupa
+    uma linha (útil para montar programas à mão nos testes).
+    """
 
     instructions: list[Instruction]
+    lines: list[int] = field(default=None)  # type: ignore[assignment]
+    line_count: int = -1
+
+    def __post_init__(self) -> None:
+        if self.lines is None:
+            self.lines = list(range(len(self.instructions)))
+        if self.line_count < 0:
+            self.line_count = self.lines[-1] + 1 if self.lines else 0
+
+    def address_of(self, index: int) -> int:
+        """Endereço da instrução ``index``."""
+        return ADDRESS_STEP * self.lines[index]
+
+    def index_at(self, address: int) -> int | None:
+        """Índice da instrução executada ao saltar para ``address``.
+
+        Saltar para uma linha sem instrução (comentário, branco, rótulo) cai na
+        próxima instrução; depois da última, devolve ``len(instructions)`` (fim).
+        Endereço que não é múltiplo de 4 ou fica fora do arquivo: ``None``.
+        """
+        line, resto = divmod(address, ADDRESS_STEP)
+        if resto or not 0 <= line <= self.line_count:
+            return None
+        return bisect_left(self.lines, line)
 
     def listing(self) -> str:
         """Texto legível com um endereço por linha, útil para depurar e para ``--listar``."""
-        return "\n".join(f"{addr:04d}  {ins}" for addr, ins in enumerate(self.instructions))
+        return "\n".join(
+            f"{self.address_of(i):04d}  {ins}" for i, ins in enumerate(self.instructions)
+        )

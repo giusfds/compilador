@@ -20,12 +20,15 @@ Garantias
 - Uma janela só é reescrita se nenhuma instrução *depois da primeira* for
   destino de salto (``_entry_points``). Assim nenhum salto fica apontando
   para uma instrução que foi removida.
-- Depois de cada passagem, todos os endereços de salto são recalculados
-  (``_rebuild`` / ``_retarget``). Endereços fora do programa continuam fora,
-  então a mensagem ``invalid jump address: N`` não muda.
+- Cada instrução guarda a linha do arquivo de onde veio, e o endereço é
+  derivado dela (4 × linha). Uma substituição herda a linha da primeira
+  instrução da janela. Assim nenhum endereço de salto precisa ser
+  reescrito: saltar para a linha de uma instrução removida cai na próxima
+  que sobrou, e endereços inválidos continuam inválidos com o mesmo número.
 - Programas com CALL ou RET não são otimizados. Um endereço de retorno é um
-  número na pilha: se as instruções antes dele forem renumeradas, o valor
-  muda, e um RET pode saltar para outro lugar. Ver docs/OTIMIZACAO.md.
+  número na pilha, que pode ser calculado (ex.: ``PUSH 4; ADD`` antes do RET):
+  a análise de alcance (R6) não sabe para onde o RET vai e apagaria código
+  vivo. Ver docs/OTIMIZACAO.md.
 - A única diferença observável possível: se a pilha estiver cheia, o
   ``stack overflow`` que aconteceria dentro de um PUSH removido pode deixar
   de acontecer. Ver docs/OTIMIZACAO.md.
@@ -45,27 +48,27 @@ def optimize(program: Program) -> Program:
 
     Programas com CALL ou RET são devolvidos sem mudança (ver docstring do módulo).
     """
-    code = list(program.instructions)
-    if any(ins.op in (Op.CALL, Op.RET) for ins in code):
-        return Program(code)
+    if any(ins.op in (Op.CALL, Op.RET) for ins in program.instructions):
+        return program
     while True:
-        new_code = _remove_unreachable(_peephole_pass(code))
-        if new_code == code:
-            return Program(new_code)
-        code = new_code
+        new = _remove_unreachable(_peephole_pass(program))
+        if new.instructions == program.instructions:
+            return new
+        program = new
 
 
 # ----------------------------------------------------------------------
 # Passagem de peephole (R1 a R5)
 # ----------------------------------------------------------------------
 
-def _peephole_pass(code: list[Instruction]) -> list[Instruction]:
-    entries = _entry_points(code)
-    return _rebuild(code, lambda i: _match(code, i, entries))
+def _peephole_pass(program: Program) -> Program:
+    entries = _entry_points(program)
+    return _rebuild(program, lambda i: _match(program, i, entries))
 
 
-def _match(code: list[Instruction], i: int, entries: set[int]) -> Rewrite | None:
+def _match(program: Program, i: int, entries: set[int]) -> Rewrite | None:
     """Tenta cada regra na posição ``i``. Devolve a primeira que casar, ou ``None``."""
+    code = program.instructions
     n = len(code)
     first = code[i]
 
@@ -74,7 +77,7 @@ def _match(code: list[Instruction], i: int, entries: set[int]) -> Rewrite | None
         return all(i + k not in entries for k in range(1, size))
 
     # R5: JMP para a instrução seguinte não faz nada.
-    if first.op is Op.JMP and first.arg == i + 1:
+    if first.op is Op.JMP and program.index_at(first.arg) == i + 1:
         return 1, []
 
     if first.op is not Op.PUSH or i + 1 >= n:
@@ -108,13 +111,14 @@ def _match(code: list[Instruction], i: int, entries: set[int]) -> Rewrite | None
     return None
 
 
-def _entry_points(code: list[Instruction]) -> set[int]:
-    """Endereços que podem ser alcançados por um salto: o início (0) e todo alvo válido."""
-    n = len(code)
+def _entry_points(program: Program) -> set[int]:
+    """Índices que podem ser alcançados por um salto: o início (0) e todo alvo válido."""
     entries = {0}
-    for ins in code:
-        if ins.op in JUMP_OPS and isinstance(ins.arg, int) and 0 <= ins.arg <= n:
-            entries.add(ins.arg)
+    for ins in program.instructions:
+        if ins.op in JUMP_OPS:
+            target = program.index_at(ins.arg)
+            if target is not None:
+                entries.add(target)
     return entries
 
 
@@ -122,70 +126,51 @@ def _entry_points(code: list[Instruction]) -> set[int]:
 # R6: código inalcançável
 # ----------------------------------------------------------------------
 
-def _remove_unreachable(code: list[Instruction]) -> list[Instruction]:
+def _remove_unreachable(program: Program) -> Program:
     """Remove as instruções que nenhum caminho de execução a partir de 0 alcança."""
-    n = len(code)
+    n = len(program.instructions)
     reachable: set[int] = set()
     todo = [0]
     while todo:
         i = todo.pop()
-        if not 0 <= i < n or i in reachable:
+        if i is None or not 0 <= i < n or i in reachable:
             continue
         reachable.add(i)
-        todo.extend(_successors(i, code[i]))
-    return _rebuild(code, lambda i: None if i in reachable else (1, []))
+        todo.extend(_successors(program, i))
+    return _rebuild(program, lambda i: None if i in reachable else (1, []))
 
 
-def _successors(i: int, ins: Instruction) -> list[int]:
-    """Próximos endereços possíveis depois da instrução ``i``."""
+def _successors(program: Program, i: int) -> list[int | None]:
+    """Próximos índices possíveis depois da instrução ``i`` (``None``: salto inválido)."""
+    ins = program.instructions[i]
     if ins.op is Op.HALT:
         return []
     if ins.op is Op.JMP:
-        return [ins.arg]
+        return [program.index_at(ins.arg)]
     if ins.op in (Op.JZ, Op.JNZ):
-        return [i + 1, ins.arg]
+        return [i + 1, program.index_at(ins.arg)]
     return [i + 1]
 
 
 # ----------------------------------------------------------------------
-# Reconstrução do código com endereços recalculados
+# Reconstrução do código
 # ----------------------------------------------------------------------
 
-def _rebuild(
-    code: list[Instruction],
-    decide: Callable[[int], Rewrite | None],
-) -> list[Instruction]:
-    """Percorre ``code`` da esquerda para a direita e aplica as reescritas decididas.
+def _rebuild(program: Program, decide: Callable[[int], Rewrite | None]) -> Program:
+    """Percorre o programa da esquerda para a direita e aplica as reescritas decididas.
 
     ``decide(i)`` devolve ``(tamanho, substituição)`` ou ``None`` para manter a
-    instrução ``i``. Todos os endereços de salto são convertidos com ``mapping``
-    (endereço antigo -> endereço novo), inclusive os que vieram das substituições.
+    instrução ``i``. A substituição herda a linha da instrução ``i``; os
+    operandos de salto (endereços) não mudam.
     """
-    n = len(code)
+    code, lines = program.instructions, program.lines
     out: list[Instruction] = []
-    mapping = [0] * (n + 1)  # endereço antigo -> endereço novo
+    out_lines: list[int] = []
     i = 0
-    while i < n:
+    while i < len(code):
         rewrite = decide(i)
         size, replacement = rewrite if rewrite is not None else (1, [code[i]])
-        for k in range(size):
-            # Instruções removidas apontam para a próxima que sobrar.
-            mapping[i + k] = len(out)
         out.extend(replacement)
+        out_lines.extend([lines[i]] * len(replacement))
         i += size
-    mapping[n] = len(out)
-    return [_retarget(ins, mapping, n) for ins in out]
-
-
-def _retarget(ins: Instruction, mapping: list[int], n: int) -> Instruction:
-    if ins.op not in JUMP_OPS:
-        return ins
-    return Instruction(ins.op, _map_address(ins.arg, mapping, n))
-
-
-def _map_address(addr: int, mapping: list[int], n: int) -> int:
-    if 0 <= addr <= n:
-        return mapping[addr]
-    # Fora do programa. O programa só encolhe, então o endereço continua inválido
-    # e a mensagem "invalid jump address: N" mostra o mesmo número.
-    return addr
+    return Program(out, out_lines, program.line_count)

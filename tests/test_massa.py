@@ -13,7 +13,7 @@ from .util import MASSA, rodar
 class MassaFornecidaTest(unittest.TestCase):
     def test_todos_os_casos(self):
         casos = sorted(p.name[2:] for p in MASSA.glob("in*"))
-        self.assertEqual(len(casos), 8, "a massa deveria ter 8 casos")
+        self.assertEqual(len(casos), 16, "a massa deveria ter 16 casos")
         for numero in casos:
             with self.subTest(caso=numero):
                 programa = (MASSA / f"in{numero}").read_text(encoding="utf-8")

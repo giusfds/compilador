@@ -52,7 +52,7 @@ class AritmeticaTest(unittest.TestCase):
         self.assertEqual(erro_de("PUSH 10\nPUSH 0\nDIV"), "div by zero")
 
     def test_resto_por_zero(self):
-        self.assertEqual(erro_de("PUSH 10\nPUSH 0\nMOD"), "mod by zero")
+        self.assertEqual(erro_de("PUSH 10\nPUSH 0\nMOD"), "div by zero")
 
 
 class ComparacaoTest(unittest.TestCase):
@@ -96,7 +96,7 @@ class PilhaEVariaveisTest(unittest.TestCase):
         self.assertEqual(saida_de("PUSH 1\nSTORE x\nPUSH 2\nSTORE x\nLOAD x\nPRINT"), "2\n")
 
     def test_load_de_variavel_inexistente(self):
-        self.assertEqual(erro_de("LOAD ghost"), "undefined variable: ghost")
+        self.assertEqual(erro_de("LOAD ghost"), "undefined variable")
 
     def test_estouro_de_pilha(self):
         self.assertEqual(erro_de("LABEL T\nPUSH 1\nJMP T"), "stack overflow")
@@ -131,7 +131,10 @@ class FluxoDeControleTest(unittest.TestCase):
         self.assertEqual(erro_de("PUSH 0\nJZ FIM\nFIM:\nJZ FIM"), "stack underflow")
 
     def test_salto_para_depois_do_fim_encerra_normalmente(self):
-        self.assertEqual(rodar("JMP 1")[0], 0)
+        self.assertEqual(rodar("JMP 4")[0], 0)
+
+    def test_endereco_que_nao_e_multiplo_de_4_e_invalido(self):
+        self.assertEqual(erro_de("JMP 2\nHALT"), "invalid jump address: 2")
 
     def test_salto_para_endereco_invalido(self):
         self.assertEqual(erro_de("JMP 99"), "invalid jump address: 99")
@@ -169,11 +172,11 @@ class ChamadasDeFuncaoTest(unittest.TestCase):
         self.assertEqual(erro_de("RET"), "stack underflow")
 
     def test_call_com_endereco_numerico(self):
-        self.assertEqual(saida_de("CALL 2\nHALT\nPUSH 9\nPRINT\nPOP\nRET"), "9\n")
+        self.assertEqual(saida_de("CALL 8\nHALT\nPUSH 9\nPRINT\nPOP\nRET"), "9\n")
 
     def test_print_sem_pop_deixa_valor_no_topo_para_o_ret(self):
         # Prova de que o RET desempilha o topo: com PRINT sem POP, o RET pega o 9.
-        self.assertEqual(erro_de("CALL 2\nHALT\nPUSH 9\nPRINT\nRET"), "invalid jump address: 9")
+        self.assertEqual(erro_de("CALL 8\nHALT\nPUSH 9\nPRINT\nRET"), "invalid jump address: 9")
 
 
 class EntradaTest(unittest.TestCase):

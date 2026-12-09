@@ -23,13 +23,10 @@ class ExemplosDoEnunciadoTest(unittest.TestCase):
                 self.assertEqual(codigo, 0)
                 self.assertEqual(saida, saida_esperada)
 
-    def test_exemplo4_literal_do_pdf_diverge_documentado(self):
-        # Os endereços numéricos do PDF não batem com as posições das instruções.
-        # O comportamento é um erro de pilha, documentado em docs/ESPECIFICACAO.md.
+    def test_exemplo4_literal_do_pdf(self):
+        # Com endereço = 4 × linha do arquivo, os números do PDF (CALL 12, CALL 52) batem.
         codigo, saida = rodar((EXEMPLOS / "07_pdf_exemplo4_literal.bc").read_text(encoding="utf-8"))
-        self.assertEqual(codigo, 1)
-        self.assertEqual(saida, "# error: stack underflow\n")
-
+        self.assertEqual((codigo, saida), (0, "7\n"))
 
 if __name__ == "__main__":
     unittest.main()

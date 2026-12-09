@@ -40,7 +40,7 @@ class RegrasIsoladasTest(unittest.TestCase):
 
     def test_r4_jz_com_condicao_verdadeira_some(self):
         self.assertEqual(
-            otimizado("PUSH 1\nJZ 5\nPUSH 7\nPRINT"),
+            otimizado("PUSH 1\nJZ 20\nPUSH 7\nPRINT"),
             [P(Op.PUSH, 7), P(Op.PRINT)],
         )
 
@@ -51,7 +51,7 @@ class RegrasIsoladasTest(unittest.TestCase):
         self.assertEqual(otimizado(texto), [P(Op.PUSH, 9), P(Op.PRINT)])
 
     def test_r5_jmp_para_a_proxima_some(self):
-        self.assertEqual(otimizado("PUSH 1\nJMP 2\nPRINT"), [P(Op.PUSH, 1), P(Op.PRINT)])
+        self.assertEqual(otimizado("PUSH 1\nJMP 8\nPRINT"), [P(Op.PUSH, 1), P(Op.PRINT)])
 
     def test_r6_remove_codigo_inalcancavel(self):
         self.assertEqual(
@@ -94,8 +94,8 @@ class SegurancaTest(unittest.TestCase):
         self.assertEqual(rodar(texto)[1], "30\n")
 
     def test_ret_com_endereco_calculado_continua_igual(self):
-        # RET salta para 3 (um número empilhado, não um CALL). Sem otimizar: imprime 3.
-        texto = "PUSH 7\nPUSH 3\nRET\nPUSH 1\nPUSH 2\nADD\nPRINT"
+        # RET salta para 12 = linha 3 (um número empilhado, não um CALL). Sem otimizar: imprime 3.
+        texto = "PUSH 7\nPUSH 12\nRET\nPUSH 1\nPUSH 2\nADD\nPRINT"
         self.assertEqual(rodar(texto)[1], "3\n")
         self.assertEqual(rodar(texto, otimizar=True), rodar(texto))
 
@@ -140,7 +140,7 @@ def programa_aleatorio(rng: random.Random, tamanho: int) -> str:
         elif escolha < 0.56:
             linhas.append(rng.choice(["NEG", "POP", "PRINT"]))
         elif escolha < 0.66:
-            alvo = rng.randint(i + 1, tamanho)
+            alvo = 4 * rng.randint(i + 1, tamanho)  # endereço = 4 × linha
             linhas.append(f"{rng.choice(['JMP', 'JZ', 'JNZ'])} {alvo}")
         elif escolha < 0.70:
             linhas.append(f"STORE v{rng.randint(0, 2)}")

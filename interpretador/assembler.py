@@ -6,8 +6,8 @@ Formato aceito, uma instrução por linha::
     add              nomes de instrução não diferenciam maiúsculas de minúsculas
     STORE x          nome de variável
     JZ FIM           salto para um rótulo
-    JMP 12           salto para um endereço numérico (índice da instrução)
-    FIM:             define um rótulo (aponta para a próxima instrução)
+    JMP 12           salto para um endereço numérico: 4 × (linha do arquivo, a partir de 0)
+    FIM:             define um rótulo (vale o endereço da própria linha)
     LABEL FIM        outra forma de definir um rótulo
     # comentário     do '#' até o fim da linha
                      linhas vazias são ignoradas
@@ -15,11 +15,13 @@ Formato aceito, uma instrução por linha::
 A montagem é feita por ``assemble()`` em duas passagens, para ficar simples de seguir:
 
 1. Lê linha a linha, remove comentários e espaços, registra os rótulos (com o
-   endereço da próxima instrução) e monta cada instrução. Operandos que são
-   nomes de rótulo ficam como texto por enquanto.
+   endereço da sua linha) e monta cada instrução, guardando a linha de onde
+   ela veio. Operandos que são nomes de rótulo ficam como texto por enquanto.
 2. ``_resolve`` troca cada nome de rótulo em instruções de salto pelo endereço
-   correspondente. Um rótulo não ocupa endereço: ele vale o índice da
-   instrução seguinte.
+   correspondente.
+
+Endereço = 4 × índice da linha no arquivo (a partir de 0). Comentários, linhas
+em branco e rótulos também contam; saltar para uma delas cai na próxima instrução.
 
 Linhas são separadas só por ``\\n`` (um ``\\r`` no fim é descartado). Outros
 separadores Unicode, como U+2028, não quebram linha.
@@ -29,7 +31,7 @@ import re
 
 from .arith import is_decimal, parse_int32
 from .errors import AssemblyError
-from .isa import JUMP_OPS, Instruction, Op, OperandKind, Program, operand_kind
+from .isa import ADDRESS_STEP, JUMP_OPS, Instruction, Op, OperandKind, Program, operand_kind
 
 # Só ASCII: nomes de instrução, rótulo e variável não aceitam letras de outros alfabetos.
 _LABEL_DEF = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)\s*:(.*)")  # "FIM:" ou "FIM: PUSH 1"
@@ -42,12 +44,14 @@ def assemble(source: str) -> Program:
     # Cada item: (número da linha, instrução). Operandos de rótulo ainda são texto.
     pending: list[tuple[int, Instruction]] = []
 
-    for line_no, raw in enumerate(source.split("\n"), start=1):
+    raw_lines = source.split("\n")
+    for line_no, raw in enumerate(raw_lines, start=1):
+        address = ADDRESS_STEP * (line_no - 1)
         line = raw.split("#", 1)[0].strip()
 
         match = _LABEL_DEF.match(line)
         if match:
-            _define_label(labels, match.group(1), len(pending), line_no)
+            _define_label(labels, match.group(1), address, line_no)
             line = match.group(2).strip()
         if not line:
             continue
@@ -57,12 +61,16 @@ def assemble(source: str) -> Program:
             if len(parts) != 2:
                 raise AssemblyError(f"line {line_no}: expected 'LABEL name'")
             name = _check_name(parts[1].removesuffix(":"), line_no)
-            _define_label(labels, name, len(pending), line_no)
+            _define_label(labels, name, address, line_no)
             continue
 
         pending.append((line_no, _parse_instruction(parts, line_no)))
 
-    return Program([_resolve(ins, labels, line_no) for line_no, ins in pending])
+    return Program(
+        [_resolve(ins, labels, line_no) for line_no, ins in pending],
+        lines=[line_no - 1 for line_no, _ in pending],
+        line_count=len(raw_lines),
+    )
 
 
 def _define_label(labels: dict[str, int], name: str, address: int, line_no: int) -> None:

@@ -102,18 +102,18 @@ class OtimizacaoEListagemTest(unittest.TestCase):
     def test_listar_mostra_instrucoes_e_contagem(self):
         processo = cli("--listar", str(EXEMPLOS / "otimizacao" / "o1_constantes.bc"))
         self.assertEqual(processo.returncode, 0)
-        self.assertEqual(saida(processo), "0000  PUSH 2\n0001  PUSH 3\n0002  ADD\n"
-                                          "0003  PUSH 4\n0004  MUL\n0005  PRINT\n"
+        self.assertEqual(saida(processo), "0008  PUSH 2\n0012  PUSH 3\n0016  ADD\n"
+                                          "0020  PUSH 4\n0024  MUL\n0028  PRINT\n"
                                           "# 6 instruções\n")
 
     def test_listar_com_otimizar(self):
         processo = cli("--listar", "--otimizar", str(EXEMPLOS / "otimizacao" / "o1_constantes.bc"))
-        self.assertEqual(saida(processo), "0000  PUSH 20\n0001  PRINT\n# 2 instruções\n")
+        self.assertEqual(saida(processo), "0008  PUSH 20\n0028  PRINT\n# 2 instruções\n")
 
     def test_listar_nao_executa_o_programa(self):
         # Se executasse, a saída conteria apenas "1". Só pode conter a listagem.
         processo = cli("--listar", entrada="PUSH 1\nPRINT\n")
-        self.assertEqual(saida(processo), "0000  PUSH 1\n0001  PRINT\n# 2 instruções\n")
+        self.assertEqual(saida(processo), "0000  PUSH 1\n0004  PRINT\n# 2 instruções\n")
 
 
 if __name__ == "__main__":

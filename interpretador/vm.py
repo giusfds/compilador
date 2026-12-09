@@ -5,6 +5,7 @@ Estado da máquina
 - ``stack``  : pilha de inteiros. CALL também empilha o endereço de retorno aqui.
 - ``memory`` : dicionário nome da variável -> valor (o "map" do enunciado).
 - ``pc``     : contador de programa, índice da próxima instrução a executar.
+               Endereços (saltos, CALL/RET) são 4 × linha do arquivo; ver ``Program.index_at``.
 
 Ciclo de execução (``step``)
 ----------------------------
@@ -21,7 +22,7 @@ from typing import TextIO
 
 from . import arith
 from .errors import VMError
-from .isa import BINARY_OPS, Op, Program
+from .isa import ADDRESS_STEP, BINARY_OPS, Op, Program
 
 # Número máximo de valores na pilha. O enunciado diz que a pilha é limitada
 # pela memória; usamos um teto fixo para que laços infinitos que empilham
@@ -101,8 +102,8 @@ class VM:
                 if self._pop() != 0:
                     self._jump(arg)
             case Op.CALL:
-                # O endereço de retorno é a instrução seguinte (já em self.pc).
-                self._push(self.pc)
+                # O endereço de retorno é o da linha seguinte à do CALL.
+                self._push(self.program.address_of(self.pc - 1) + ADDRESS_STEP)
                 self._jump(arg)
             case Op.RET:
                 self._jump(self._pop())
@@ -136,14 +137,15 @@ class VM:
         return self.stack.pop()
 
     def _jump(self, target: int) -> None:
-        # O alvo pode ser o fim do programa (len): isso encerra a execução normalmente.
-        if not 0 <= target <= len(self.program.instructions):
+        # O alvo pode ser o fim do programa: isso encerra a execução normalmente.
+        index = self.program.index_at(target)
+        if index is None:
             raise VMError(f"invalid jump address: {target}")
-        self.pc = target
+        self.pc = index
 
     def _load(self, name: str) -> int:
         if name not in self.memory:
-            raise VMError(f"undefined variable: {name}")
+            raise VMError("undefined variable")
         return self.memory[name]
 
     def _read_integer(self) -> int:
