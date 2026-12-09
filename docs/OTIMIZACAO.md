@@ -4,14 +4,14 @@ Esta parte é o item "Extra" do enunciado: implementar pelo menos uma otimizaç�
 **não muda a semântica** do programa, com pelo menos 5 exemplos distintos que
 ficam menores ou mais eficientes.
 
-Implementamos seis regras, todas no módulo `interpretador/optimizer.py`. Os exemplos
+Implementamos seis regras, todas no módulo `src/optimizer.py`. Os exemplos
 estão em `examples/otimizacao/` (sete programas).
 
 Para ver a otimização acontecendo:
 
 ```bash
-python3 -m interpretador --listar examples/otimizacao/o3_desvio_constante.bc
-python3 -m interpretador --listar --otimizar examples/otimizacao/o3_desvio_constante.bc
+python3 -m src --listar examples/otimizacao/o3_desvio_constante.bc
+python3 -m src --listar --otimizar examples/otimizacao/o3_desvio_constante.bc
 ```
 
 ---
@@ -69,7 +69,7 @@ A janela `PUSH 10; PUSH 20; ADD` (índices 2, 3, 4) poderia ser dobrada em
 apontar para um `PUSH 30` inexistente, e o resultado mudaria.
 
 Por isso, uma janela só é reescrita se **nenhuma instrução depois da primeira**
-for um destino possível de salto ou retorno. A função `_entry_points` calcula esses
+for um destino possível de salto ou retorno. A função `_pontos_entrada` calcula esses
 destinos:
 
 - o endereço 0 (início do programa);
@@ -78,14 +78,11 @@ destinos:
 Como programas com `CALL` ou `RET` não são otimizados (ver abaixo), não há
 endereço de retorno para considerar.
 
-O teste `test_salto_para_o_meio_de_uma_janela_bloqueia_a_dobra` em
-`tests/test_otimizador.py` cobre exatamente esse caso.
-
 ---
 
 ## Endereços não mudam
 
-O endereço é 4 × a linha do arquivo, e cada instrução guarda a sua linha. `_rebuild`
+O endereço é 4 × a linha do arquivo, e cada instrução guarda a sua linha. `_reconstruir`
 mantém essa linha nas instruções que sobram, e uma substituição herda a linha da
 primeira instrução da janela. Por isso nenhum salto precisa ser reescrito:
 
@@ -162,7 +159,7 @@ instruções) é `PUSH 1; PRINT`. Três regras se encadeiam:
 - **Programas com `CALL` ou `RET`.** Um endereço de retorno é um número na pilha.
   Se o otimizador removesse instruções antes de um `CALL`, o número mudaria, e um
   `PRINT` que lesse esse número (ou um `RET` que saltasse para um número calculado)
-  daria resultado diferente. Por isso `optimize()` devolve esses programas sem
+  daria resultado diferente. Por isso `otimizar_programa()` devolve esses programas sem
   mudança. Os exemplos 04 e 06 do enunciado, por exemplo, não são otimizados.
 
 ---
@@ -178,12 +175,5 @@ patológica, e ainda assim a diferença fica registrada aqui.
 
 ## Como foi verificado
 
-- Cada regra tem um teste isolado em `tests/test_otimizador.py`, que confere o código
-  exato produzido.
-- Os casos de segurança (divisão por zero, salto para o meio de uma janela, `POP`
-  que é alvo de salto) comparam a saída com e sem otimização.
-- A propriedade principal, `PropriedadeAleatoriaTest`, gera 400 programas aleatórios
-  com saltos apenas para a frente, com semente fixa, e exige que a saída e o erro
-  sejam os mesmos com e sem otimização. Também exige que o programa não cresça.
 - Os exemplos em `examples/otimizacao/` reduzem o tamanho e mantêm a saída
-  (`ExemplosDeOtimizacaoTest`).
+  (compare `--listar` com e sem `--otimizar`).

@@ -1,161 +1,115 @@
-"""Máquina virtual de pilha: executa um ``Program`` instrução por instrução.
-
-Estado da máquina
------------------
-- ``stack``  : pilha de inteiros. CALL também empilha o endereço de retorno aqui.
-- ``memory`` : dicionário nome da variável -> valor (o "map" do enunciado).
-- ``pc``     : contador de programa, índice da próxima instrução a executar.
-               Endereços (saltos, CALL/RET) são 4 × linha do arquivo; ver ``Program.index_at``.
-
-Ciclo de execução (``step``)
-----------------------------
-1. Pega a instrução em ``pc``.
-2. Avança ``pc`` para a instrução seguinte.
-3. Executa a instrução. Saltos sobrescrevem ``pc``.
-
-O programa termina em ``HALT`` ou quando ``pc`` chega ao fim da lista.
-"""
-
 import sys
 from collections import deque
 from typing import TextIO
 
 from . import arith
-from .errors import VMError
-from .isa import ADDRESS_STEP, BINARY_OPS, Op, Program
+from .errors import ErroExecucao
+from .isa import OPS_BINARIAS, PASSO_ENDERECO, Op, Programa
 
-# Número máximo de valores na pilha. O enunciado diz que a pilha é limitada
-# pela memória; usamos um teto fixo para que laços infinitos que empilham
-# sem parar terminem com "stack overflow" (caso de teste in2).
-STACK_LIMIT = 1 << 20
+
+LIMITE_PILHA = 1 << 20
 
 
 class VM:
-    """Executa um programa montado.
-
-    ``stdin``/``stdout`` são injetáveis para que os testes possam simular
-    a entrada e capturar a saída sem tocar no terminal.
-    """
-
     def __init__(
         self,
-        program: Program,
-        stdin: TextIO | None = None,
-        stdout: TextIO | None = None,
-        stack_limit: int = STACK_LIMIT,
+        programa: Programa,
+        entrada: TextIO | None = None,
+        saida: TextIO | None = None,
+        limite_pilha: int = LIMITE_PILHA,
     ) -> None:
-        self.program = program
-        self.stdin = stdin if stdin is not None else sys.stdin
-        self.stdout = stdout if stdout is not None else sys.stdout
-        self.stack_limit = stack_limit
+        self.programa = programa
+        self.entrada = entrada if entrada is not None else sys.stdin
+        self.saida = saida if saida is not None else sys.stdout
+        self.limite_pilha = limite_pilha
 
-        self.stack: list[int] = []
-        self.memory: dict[str, int] = {}
+        self.pilha: list[int] = []
+        self.memoria: dict[str, int] = {}
         self.pc = 0
-        self.halted = False
-        self._input_tokens: deque[str] = deque()
+        self.parou = False
+        self._tokens_entrada: deque[str] = deque()
 
-    # ------------------------------------------------------------------
-    # Laço principal
-    # ------------------------------------------------------------------
+    def executar(self) -> None:
+        while not self.parou and self.pc < len(self.programa.instrucoes):
+            self.passo()
 
-    def run(self) -> None:
-        """Executa até HALT ou até sair do fim do programa."""
-        while not self.halted and self.pc < len(self.program.instructions):
-            self.step()
-
-    def step(self) -> None:
-        """Executa uma única instrução."""
-        ins = self.program.instructions[self.pc]
+    def passo(self) -> None:
+        ins = self.programa.instrucoes[self.pc]
         self.pc += 1
-        self._execute(ins.op, ins.arg)
+        self._executar_instrucao(ins.op, ins.arg)
 
-    def _execute(self, op: Op, arg: int | str | None) -> None:
+    def _executar_instrucao(self, op: Op, arg: int | str | None) -> None:
         match op:
-            # --- pilha ---------------------------------------------------
             case Op.PUSH:
-                self._push(arg)
+                self._empilhar(arg)
             case Op.POP:
-                self._pop()
+                self._desempilhar()
 
-            # --- aritmética e comparação (dois operandos) ----------------
-            case _ if op in BINARY_OPS:
-                b = self._pop()
-                a = self._pop()
-                self._push(arith.apply_binary(op, a, b))
+            case _ if op in OPS_BINARIAS:
+                b = self._desempilhar()
+                a = self._desempilhar()
+                self._empilhar(arith.aplicar_binaria(op, a, b))
             case Op.NEG:
-                self._push(arith.negate(self._pop()))
+                self._empilhar(arith.negar(self._desempilhar()))
 
-            # --- variáveis ----------------------------------------------
             case Op.LOAD:
-                self._push(self._load(arg))
+                self._empilhar(self._carregar(arg))
             case Op.STORE:
-                self.memory[arg] = self._pop()
+                self.memoria[arg] = self._desempilhar()
 
-            # --- fluxo de controle --------------------------------------
             case Op.JMP:
-                self._jump(arg)
+                self._saltar(arg)
             case Op.JZ:
-                if self._pop() == 0:
-                    self._jump(arg)
+                if self._desempilhar() == 0:
+                    self._saltar(arg)
             case Op.JNZ:
-                if self._pop() != 0:
-                    self._jump(arg)
+                if self._desempilhar() != 0:
+                    self._saltar(arg)
             case Op.CALL:
-                # O endereço de retorno é o da linha seguinte à do CALL.
-                self._push(self.program.address_of(self.pc - 1) + ADDRESS_STEP)
-                self._jump(arg)
+                self._empilhar(self.programa.endereco_de(self.pc - 1) + PASSO_ENDERECO)
+                self._saltar(arg)
             case Op.RET:
-                self._jump(self._pop())
+                self._saltar(self._desempilhar())
             case Op.HALT:
-                self.halted = True
+                self.parou = True
 
-            # --- entrada e saída ----------------------------------------
             case Op.PRINT:
-                # PRINT não desempilha (ver docs/ESPECIFICACAO.md). Com pilha vazia,
-                # não imprime nada: é o comportamento exigido pelo caso in3.
-                if self.stack:
-                    self.stdout.write(f"{self.stack[-1]}\n")
+                if self.pilha:
+                    self.saida.write(f"{self.pilha[-1]}\n")
             case Op.READ:
-                self._push(self._read_integer())
+                self._empilhar(self._ler_inteiro())
 
-            case _:  # pragma: no cover - ISA e VM estão sempre sincronizadas
-                raise VMError(f"unknown instruction {op.value}")
+            case _:
+                raise ErroExecucao(f"unknown instruction {op.value}")
 
-    # ------------------------------------------------------------------
-    # Operações auxiliares (cada uma valida uma condição de erro)
-    # ------------------------------------------------------------------
+    def _empilhar(self, valor: int) -> None:
+        if len(self.pilha) >= self.limite_pilha:
+            raise ErroExecucao("stack overflow")
+        self.pilha.append(valor)
 
-    def _push(self, value: int) -> None:
-        if len(self.stack) >= self.stack_limit:
-            raise VMError("stack overflow")
-        self.stack.append(value)
+    def _desempilhar(self) -> int:
+        if not self.pilha:
+            raise ErroExecucao("stack underflow")
+        return self.pilha.pop()
 
-    def _pop(self) -> int:
-        if not self.stack:
-            raise VMError("stack underflow")
-        return self.stack.pop()
+    def _saltar(self, alvo: int) -> None:
+        indice = self.programa.indice_em(alvo)
+        if indice is None:
+            raise ErroExecucao(f"invalid jump address: {alvo}")
+        self.pc = indice
 
-    def _jump(self, target: int) -> None:
-        # O alvo pode ser o fim do programa: isso encerra a execução normalmente.
-        index = self.program.index_at(target)
-        if index is None:
-            raise VMError(f"invalid jump address: {target}")
-        self.pc = index
+    def _carregar(self, nome: str) -> int:
+        if nome not in self.memoria:
+            raise ErroExecucao("undefined variable")
+        return self.memoria[nome]
 
-    def _load(self, name: str) -> int:
-        if name not in self.memory:
-            raise VMError("undefined variable")
-        return self.memory[name]
-
-    def _read_integer(self) -> int:
-        """Lê o próximo inteiro da entrada padrão (separado por espaços ou quebras de linha)."""
-        while not self._input_tokens:
-            line = self.stdin.readline()
-            if not line:
-                raise VMError("READ: no more input")
-            self._input_tokens.extend(line.split())
-        token = self._input_tokens.popleft()
-        if not arith.is_decimal(token):
-            raise VMError(f"READ: not an integer: {token}")
-        return arith.parse_int32(token)
+    def _ler_inteiro(self) -> int:
+        while not self._tokens_entrada:
+            linha = self.entrada.readline()
+            if not linha:
+                raise ErroExecucao("READ: no more input")
+            self._tokens_entrada.extend(linha.split())
+        token = self._tokens_entrada.popleft()
+        if not arith.eh_decimal(token):
+            raise ErroExecucao(f"READ: not an integer: {token}")
+        return arith.converter_int32(token)

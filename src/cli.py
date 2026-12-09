@@ -1,45 +1,32 @@
-"""Interface de linha de comando.
-
-Exemplos::
-
-    python -m interpretador programa.bc               # executa um arquivo
-    python -m interpretador < programa.bc             # lê o programa da entrada padrão
-    python -m interpretador --otimizar programa.bc    # otimiza e depois executa
-    python -m interpretador --listar --otimizar p.bc  # mostra o bytecode final, sem executar
-
-Códigos de saída: ``0`` sucesso, ``1`` erro (de montagem, de execução ou de
-leitura do arquivo). Erros são impressos na saída padrão como ``# error: ...``.
-"""
-
 import argparse
 import sys
 from pathlib import Path
 
-from . import run_source
-from .assembler import assemble
-from .errors import BytecodeError
-from .optimizer import optimize
+from . import executar_fonte
+from .assembler import montar
+from .errors import ErroBytecode
+from .optimizer import otimizar_programa
 
 
-def main(argv: list[str] | None = None) -> int:
-    args = _parse_args(argv)
-    _use_utf8_stdio()
+def principal(argv: list[str] | None = None) -> int:
+    args = _ler_argumentos(argv)
+    _usar_utf8()
 
     try:
-        source = _read_source(args.arquivo)
+        fonte = _ler_fonte(args.arquivo)
     except (OSError, UnicodeDecodeError) as erro:
         print(f"# error: {erro}")
         return 1
 
     if args.listar:
-        return _show_listing(source, args.otimizar)
+        return _mostrar_listagem(fonte, args.otimizar)
 
-    return run_source(source, entrada=sys.stdin, saida=sys.stdout, otimizar=args.otimizar)
+    return executar_fonte(fonte, entrada=sys.stdin, saida=sys.stdout, otimizar=args.otimizar)
 
 
-def _parse_args(argv: list[str] | None) -> argparse.Namespace:
+def _ler_argumentos(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        prog="interpretador",
+        prog="src",
         description="Interpretador da máquina de pilha bytecode do trabalho de Compiladores.",
     )
     parser.add_argument(
@@ -60,31 +47,25 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def _use_utf8_stdio() -> None:
-    """Entrada e saída sempre em UTF-8, qualquer que seja o locale do sistema.
-
-    Bytes inválidos vindos do READ viram um caractere de substituição, que depois
-    é recusado como inteiro ("READ: not an integer"), em vez de um erro de decodificação.
-    """
+def _usar_utf8() -> None:
     sys.stdin.reconfigure(encoding="utf-8", errors="replace")
     sys.stdout.reconfigure(encoding="utf-8")
 
 
-def _read_source(path: str | None) -> str:
-    """Lê o código como UTF-8. ``utf-8-sig`` aceita arquivos com BOM do Windows/Mac."""
-    if path is None:
+def _ler_fonte(caminho: str | None) -> str:
+    if caminho is None:
         return sys.stdin.buffer.read().decode("utf-8-sig")
-    return Path(path).read_text(encoding="utf-8-sig")
+    return Path(caminho).read_text(encoding="utf-8-sig")
 
 
-def _show_listing(source: str, otimizar: bool) -> int:
+def _mostrar_listagem(fonte: str, otimizar: bool) -> int:
     try:
-        program = assemble(source)
+        programa = montar(fonte)
         if otimizar:
-            program = optimize(program)
-    except BytecodeError as erro:
+            programa = otimizar_programa(programa)
+    except ErroBytecode as erro:
         print(f"# error: {erro}")
         return 1
-    print(program.listing())
-    print(f"# {len(program.instructions)} instruções")
+    print(programa.listagem())
+    print(f"# {len(programa.instrucoes)} instruções")
     return 0

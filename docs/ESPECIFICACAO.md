@@ -159,7 +159,7 @@ texto literal do PDF e dá `7`, igual a `examples/04_funcao_add_com_rotulos.bc`.
 
 ## 6. Pilha, memória e limites
 
-- **Limite de pilha:** 1 048 576 valores (`STACK_LIMIT` em `interpretador/vm.py`).
+- **Limite de pilha:** 1 048 576 valores (`LIMITE_PILHA` em `src/vm.py`).
   Passar disso gera `stack overflow`. O enunciado diz que a pilha é limitada pela
   memória, mas um teto fixo é necessário para que um laço que só empilha termine
   com erro (caso de teste `in2`).
@@ -216,8 +216,8 @@ antes de executar. As combinações possíveis:
 
 | Como você executa                                  | Programa vem de | READ lê de              |
 |----------------------------------------------------|-----------------|-------------------------|
-| `python3 -m interpretador < programa.bc`           | entrada padrão  | nada (EOF): erro        |
-| `python3 -m interpretador programa.bc < dados.txt` | arquivo         | `dados.txt`             |
+| `python3 -m src < programa.bc`           | entrada padrão  | nada (EOF): erro        |
+| `python3 -m src programa.bc < dados.txt` | arquivo         | `dados.txt`             |
 
 ---
 
@@ -261,7 +261,7 @@ ela veio e o que aconteceria se fosse diferente.
 | 8 | Endereço numérico | Índice da instrução, rótulos não contam | Inferência. O exemplo 4 do PDF não bate com nenhuma contagem (seção 5). |
 | 9 | Variável não definida | Erro em LOAD | Inferência. O enunciado não diz. Erro é mais seguro que valor padrão silencioso. |
 | 10 | `READ` na entrada padrão | Lê o que sobrar da entrada | Inferência. Ver seção 8. |
-| 11 | Fim de linha da saída | Cada `PRINT` e cada erro termina com `\n` | Os arquivos `out` não têm `\n` final, então os testes comparam ignorando espaços no fim. Se o avaliador comparar byte a byte, é preciso mudar três lugares: o caso `PRINT` em `vm.py`, a mensagem de erro em `run_source` (`interpretador/__init__.py`) e as mensagens de erro em `cli.py`. |
+| 11 | Fim de linha da saída | Cada `PRINT` e cada erro termina com `\n` | Os arquivos `out` não têm `\n` final, então os testes comparam ignorando espaços no fim. Se o avaliador comparar byte a byte, é preciso mudar três lugares: o caso `PRINT` em `vm.py`, a mensagem de erro em `executar_fonte` (`src/__init__.py`) e as mensagens de erro em `cli.py`. |
 | 12 | Literal fora de int32 | Reduzido a int32 | Coerente com a regra 1. O enunciado não diz. |
 
 ---
