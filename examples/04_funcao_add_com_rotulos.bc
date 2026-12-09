@@ -1,9 +1,8 @@
 # Exemplo 4 do enunciado (função add/main), escrito com rótulos.
 # Saída esperada: 7
 #
-# O enunciado usa "CALL 12" e "CALL 52" com números fixos. Esses números não
-# batem com a posição das instruções em nenhuma contagem consistente (ver
-# docs/ESPECIFICACAO.md, seção "Endereços"), então aqui usamos os rótulos.
+# O enunciado usa "CALL 12" e "CALL 52" (endereço = 4 × linha do arquivo).
+# Aqui a mesma lógica usa rótulos, que não dependem da posição das linhas.
 # A versão literal do PDF está em 07_pdf_exemplo4_literal.bc.
 CALL MAIN_START
 HALT

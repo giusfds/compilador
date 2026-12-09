@@ -83,14 +83,14 @@ O teste `test_salto_para_o_meio_de_uma_janela_bloqueia_a_dobra` em
 
 ---
 
-## Endereços são recalculados
+## Endereços não mudam
 
-Quando instruções são removidas ou substituídas, os endereços de salto mudam. Depois
-de cada passagem, `_rebuild` monta um mapa **endereço antigo → endereço novo** e
-reescreve todos os saltos com ele:
+O endereço é 4 × a linha do arquivo, e cada instrução guarda a sua linha. `_rebuild`
+mantém essa linha nas instruções que sobram, e uma substituição herda a linha da
+primeira instrução da janela. Por isso nenhum salto precisa ser reescrito:
 
-- uma instrução removida aponta para a próxima que sobrar;
-- uma substituição de várias instruções por uma aponta para a nova posição.
+- saltar para a linha de uma instrução removida cai na próxima que sobrou;
+- endereços inválidos continuam inválidos, com o mesmo número na mensagem.
 
 ---
 

@@ -22,7 +22,7 @@ Estado da máquina:
 |------------|--------------------------------------------------------------------|
 | pilha      | valores inteiros. Também guarda endereços de retorno (CALL/RET).  |
 | memória    | variáveis: nome → valor. Uma única memória global.                |
-| contador   | `pc`, índice da próxima instrução a executar.                     |
+| contador   | `pc`, a próxima instrução a executar (ver seção 5, Endereços).    |
 
 O programa termina em `HALT` ou quando `pc` passa da última instrução.
 
@@ -79,7 +79,7 @@ Todos os valores são **inteiros de 32 bits com sinal**, no intervalo
 | `SUB`     | —        | `[…, a, b] → […, a - b]`                     |                                                        |
 | `MUL`     | —        | `[…, a, b] → […, a * b]`                     |                                                        |
 | `DIV`     | —        | `[…, a, b] → […, a / b]`                     | `b = 0`: `div by zero`. Trunca em direção a zero.      |
-| `MOD`     | —        | `[…, a, b] → […, a % b]`                     | `b = 0`: `mod by zero`. Sinal do dividendo.            |
+| `MOD`     | —        | `[…, a, b] → […, a % b]`                     | `b = 0`: `div by zero`. Sinal do dividendo.            |
 | `NEG`     | —        | `[…, a] → […, -a]`                           |                                                        |
 
 ### Variáveis
@@ -87,7 +87,7 @@ Todos os valores são **inteiros de 32 bits com sinal**, no intervalo
 | Instrução | Operando | Pilha: antes → depois           | Observação                                              |
 |-----------|----------|---------------------------------|---------------------------------------------------------|
 | `STORE x` | nome     | `[…, v] → […]`                  | Grava `v` em `x`, sobrescrevendo o valor anterior.       |
-| `LOAD x`  | nome     | `[…] → […, valor de x]`         | `x` não definida: `undefined variable: x`.               |
+| `LOAD x`  | nome     | `[…] → […, valor de x]`         | `x` não definida: `undefined variable`.                  |
 
 ### Comparação
 
@@ -131,28 +131,29 @@ Todos os valores são **inteiros de 32 bits com sinal**, no intervalo
 
 Há dois jeitos de escrever um endereço de salto:
 
-- **Rótulo** (`JZ ELSE_BLOCK`). É resolvido na montagem. Um rótulo vale o **índice
-  da instrução seguinte**. Rótulos, linhas vazias e comentários não ocupam endereço.
-- **Número** (`JMP 8`). É o **índice da instrução** (começando em 0), contando só as
-  instruções reais.
+- **Número** (`JMP 8`). Vale **4 × (índice da linha no arquivo, começando em 0)**.
+  Linhas de comentário, linhas em branco e linhas de rótulo **também contam**.
+  `JMP 8` vai para a linha 2. Se a linha não tem instrução, a execução segue na
+  próxima instrução abaixo dela.
+- **Rótulo** (`JZ ELSE_BLOCK`). É resolvido na montagem e vale o endereço da sua
+  própria linha (4 × linha).
+- **Endereço de retorno**: `CALL` empilha o endereço da linha seguinte à do `CALL`;
+  `RET` desempilha um endereço e salta para ele (pode ser um número calculado).
 
 Regras de execução:
 
-- Saltar para `len(programa)` (uma posição depois da última instrução) **encerra o
-  programa normalmente**. É assim que um rótulo colocado no final funciona.
-- Qualquer outro endereço fora da faixa gera `invalid jump address: N`. O erro só
+- Saltar para uma linha depois da última instrução (até 4 × número de linhas)
+  **encerra o programa normalmente**. É assim que um rótulo colocado no final funciona.
+- Endereço negativo, que não é múltiplo de 4 ou além do arquivo gera
+  `invalid jump address: N`. O erro só
   acontece quando o salto é **executado**. Um salto inválido que nunca é executado
   não causa erro.
 
 ### Nota sobre o exemplo 4 do enunciado
 
-O enunciado usa `CALL 12` e `CALL 52` com números fixos. Esses números **não batem**
-com a posição das instruções em nenhuma contagem consistente que testamos
-(índices, linhas, com ou sem rótulos). Por isso:
-
-- `examples/04_funcao_add_com_rotulos.bc` é a mesma lógica com rótulos. Dá `7`.
-- `examples/07_pdf_exemplo4_literal.bc` é o texto literal do PDF. Dá
-  `# error: stack underflow`. Está lá para documentar a divergência.
+Com essa regra, os números fixos do enunciado (`CALL 12`, `CALL 52`) batem com as
+linhas de `MAIN_START:` e `ADD_INICIO:`. `examples/07_pdf_exemplo4_literal.bc` é o
+texto literal do PDF e dá `7`, igual a `examples/04_funcao_add_com_rotulos.bc`.
 
 ---
 
@@ -234,9 +235,8 @@ e a CLI termina com código `1`. Sucesso termina com código `0`.
 |--------------------------------|-------------------------------------------------------------|
 | `stack underflow`              | pilha vazia ao tirar um valor                               |
 | `stack overflow`               | pilha com mais de 1 048 576 valores                         |
-| `div by zero`                  | DIV com divisor `0`                                         |
-| `mod by zero`                  | MOD com divisor `0`                                         |
-| `undefined variable: x`        | LOAD de variável que nunca recebeu valor                    |
+| `div by zero`                  | DIV ou MOD com divisor `0`                                  |
+| `undefined variable`           | LOAD de variável que nunca recebeu valor                    |
 | `invalid jump address: N`      | salto executado para endereço fora do programa              |
 | `READ: no more input`          | READ com entrada esgotada                                   |
 | `READ: not an integer: t`      | READ com token que não é inteiro                            |
@@ -273,7 +273,8 @@ ela veio e o que aconteceria se fosse diferente.
 - **Sem detecção de laço infinito.** Um laço que não empilha nem para roda para sempre.
   Um limite de passos seria fácil de acrescentar, mas o enunciado não pede.
 - **Programas com `CALL` ou `RET` não são otimizados**, porque um endereço de retorno
-  é um número na pilha que a renumeração mudaria. Ver [OTIMIZACAO.md](OTIMIZACAO.md).
+  é um número na pilha, que pode ser calculado, e a análise de alcance não sabe para
+  onde o `RET` vai. Ver [OTIMIZACAO.md](OTIMIZACAO.md).
 - **Laços que imprimem sem `POP`** acumulam um valor na pilha por volta, porque
   `PRINT` não desempilha. Depois de 1 048 576 voltas o programa dá `stack overflow`,
   mesmo que esteja correto pelo enunciado. Essa é a principal consequência prática

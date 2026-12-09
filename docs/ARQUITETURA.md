@@ -69,8 +69,9 @@ tipo. O otimizador usa `JUMP_OPS` e `BINARY_OPS`. Nada duplica a lista de opcode
 
 ### 2. `Program` é só uma lista
 
-Um `Program` é uma lista de `Instruction`, e o endereço de uma instrução é o índice
-dela na lista. Não existe outra representação. Isso faz o otimizador e a VM
+Um `Program` é uma lista de `Instruction` mais a linha do arquivo de cada uma. O
+endereço de uma instrução é 4 × a sua linha; `Program.index_at` converte um endereço
+no índice da instrução a executar. Não existe outra representação. Isso faz o otimizador e a VM
 concordarem sobre o que é um endereço, e evita uma classe de bugs em que a lista de
 instruções e o mapa de rótulos saem de sincronia.
 
@@ -132,9 +133,8 @@ optimize(p)
      └─ até não mudar mais
 ```
 
-`_rebuild` é a peça que mantém a correção. Ele percorre o código, troca as janelas
-decididas e guarda um mapa "endereço antigo → endereço novo". Depois recalcula
-todos os saltos com esse mapa. Ver [OTIMIZACAO.md](OTIMIZACAO.md).
+`_rebuild` percorre o código e troca as janelas decididas, mantendo a linha de
+origem de cada instrução. Como o endereço vem da linha, nenhum salto é reescrito. Ver [OTIMIZACAO.md](OTIMIZACAO.md).
 
 ## Como adicionar uma instrução
 

@@ -102,12 +102,10 @@ cada uma na [seção 10 da especificação](docs/ESPECIFICACAO.md#10-decisões-d
 - `PRINT` não remove o valor da pilha; é por isso que funções que imprimem precisam de `POP`.
 - `PRINT` com pilha vazia não imprime nada e não dá erro.
 - Erros vão para a saída padrão no formato `# error: ...`.
-- Endereços numéricos são índices de instrução. Rótulos valem a próxima instrução.
+- Endereço numérico = 4 × (linha do arquivo, a partir de 0); comentários, linhas em branco e rótulos contam.
 
-Há uma divergência no enunciado: os endereços numéricos do exemplo 4 não batem com
-a posição das instruções. A versão com rótulos está em
-`examples/04_funcao_add_com_rotulos.bc`, e a versão literal, que dá erro de propósito,
-está em `examples/07_pdf_exemplo4_literal.bc`.
+O exemplo 4 do enunciado, com os endereços numéricos literais, está em
+`examples/07_pdf_exemplo4_literal.bc` e dá `7`.
 
 ## Exemplos do enunciado
 
